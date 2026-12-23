@@ -1,3 +1,5 @@
+import { common } from '@kit.AbilityKit';
+import { saveToAlbum } from '../data/Album';
 import { Painting } from '../components/Painting';
 import { Notebook } from '../components/Notebook';
 import { MuseumCaption } from '../components/MuseumCaption';
@@ -18,6 +20,8 @@ export struct Reveal {
   @State private zoom: boolean = true;
   @State private expanded: boolean = false;
   @State private artworkUri: string = '';
+  @State private exporting: boolean = false;
+  @State private exportStatus: string = '';
   private timer: number = -1;
   private visible: boolean = false;
 
@@ -57,6 +61,27 @@ export struct Reveal {
 
   private matched(): boolean {
     return this.attempt.choice === this.clue.answer.id;
+  }
+
+  private async exportImage(result: SaveButtonOnClickResult): Promise<void> {
+    if (this.exporting) {
+      return;
+    }
+    if (result !== SaveButtonOnClickResult.SUCCESS) {
+      this.exportStatus = '操作已取消或未获得授权，图片未保存。';
+      return;
+    }
+    this.exporting = true;
+    this.exportStatus = '正在保存原画…';
+    try {
+      const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      await saveToAlbum(context, this.clue.answer, this.artworkUri);
+      this.exportStatus = '原画已保存，可前往系统相册查看。';
+    } catch {
+      this.exportStatus = '保存失败，请检查可用空间或刷新图片后重试。';
+    } finally {
+      this.exporting = false;
+    }
   }
 
   private verdict(): string {
@@ -112,6 +137,14 @@ export struct Reveal {
       Text(this.clue.answer.title).fontSize(24).fontWeight(FontWeight.Bold).fontColor(INK)
       Text(this.clue.answer.artist + '   ·   ' + this.clue.answer.date).fontSize(16).fontColor(RUST)
       MuseumCaption({ work: this.clue.answer, uri: $artworkUri })
+      SaveButton({ icon: SaveIconStyle.LINES, text: SaveDescription.SAVE_TO_GALLERY, buttonType: ButtonType.Capsule })
+        .backgroundColor(GREEN).fontColor(Color.White).fontSize(15).height(42)
+        .onClick((event: ClickEvent, result: SaveButtonOnClickResult) => {
+          this.exportImage(result);
+        })
+      if (this.exportStatus) {
+        Text(this.exportStatus).fontSize(14).fontColor(MUTED)
+      }
       Divider().margin({ top: 6, bottom: 6 })
       Notebook({ workId: this.clue.answer.id })
       if (this.stack.size() === 1) {
