@@ -64,6 +64,7 @@ export struct Painting {
       .width((200 * clue.radiusX) + '%').height((200 * clue.radiusY) + '%')
       .fill('#33FFD477').stroke(GOLD).strokeWidth(3)
       .position({ x: (100 * (clue.centerX - clue.radiusX)) + '%', y: (100 * (clue.centerY - clue.radiusY)) + '%' })
+      .opacity(this.zoom ? 0 : 1).animation({ duration: 160, delay: 600 })
       .hitTestBehavior(HitTestMode.None)
   }
 
@@ -89,6 +90,7 @@ export struct Painting {
         Circle()
           .width(18).height(18).fill('#E85836').stroke(Color.White).strokeWidth(3)
           .position({ x: (100 * this.x) + '%', y: (100 * this.y) + '%' })
+          .opacity(this.zoom ? 0 : 1).animation({ duration: 160, delay: this.clue ? 600 : 0 })
           .translate({ x: -9, y: -9 }).hitTestBehavior(HitTestMode.None)
       }
     }

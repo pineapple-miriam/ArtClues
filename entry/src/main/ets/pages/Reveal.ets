@@ -1,0 +1,154 @@
+import { Painting } from '../components/Painting';
+import { GREEN, Header, INK, MUTED, Notice, PAPER, RUST, TINT, WaitView } from '../components/Shared';
+import { store } from '../data/ArtStore';
+import { Clue, CLUES, findByWork, findClue } from '../model/Catalog';
+import { Attempt, blankAttempt, pointsFor } from '../model/Game';
+
+@Component
+export struct Reveal {
+  stack: NavPathStack = new NavPathStack();
+  recordId: number = 0;
+  workId: number = 0;
+  @State private attempt: Attempt = blankAttempt('');
+  @State private clue: Clue = CLUES[0];
+  @State private loading: boolean = true;
+  @State private failed: boolean = false;
+  @State private zoom: boolean = true;
+  @State private expanded: boolean = false;
+  private timer: number = -1;
+  private visible: boolean = false;
+
+  aboutToAppear(): void {
+    this.load();
+  }
+
+  private async load(): Promise<void> {
+    this.loading = true;
+    this.failed = false;
+    try {
+      if (this.recordId > 0) {
+        this.attempt = await store.record(this.recordId);
+      }
+      const clue = this.recordId > 0 ? findClue(this.attempt.clueId) : findByWork(this.workId);
+      if (!clue) {
+        throw new Error('作品不在当前展览中');
+      }
+      this.clue = clue;
+    } catch {
+      this.failed = true;
+    } finally {
+      this.loading = false;
+      this.startZoom();
+    }
+  }
+
+  private startZoom(): void {
+    if (!this.visible || this.loading || this.failed || !this.zoom || this.timer !== -1) {
+      return;
+    }
+    this.timer = setTimeout(() => {
+      this.zoom = false;
+      this.timer = -1;
+    }, 360);
+  }
+
+  private matched(): boolean {
+    return this.attempt.choice === this.clue.answer.id;
+  }
+
+  private verdict(): string {
+    if (!this.matched()) {
+      return '原画选错了';
+    }
+    return pointsFor(this.clue, this.attempt).position > 0 ? '找到线索了！' : '画选对了，落点偏了一点';
+  }
+
+  @Builder
+  score() {
+    Row({ space: 14 }) {
+      Text(this.attempt.score + ' 分').fontColor(GREEN).fontSize(28).fontWeight(FontWeight.Bold)
+      Column({ space: 5 }) {
+        Text(this.verdict()).fontColor(INK).fontSize(18).fontWeight(FontWeight.Bold)
+        Text('选画 +' + pointsFor(this.clue, this.attempt).picture +
+          '   定位 +' + pointsFor(this.clue, this.attempt).position +
+          '   提示 −' + pointsFor(this.clue, this.attempt).penalty)
+          .fontColor(MUTED).fontSize(14)
+      }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+    }.padding(14).backgroundColor(TINT).borderRadius(14).width('100%')
+  }
+
+  @Builder
+  artwork() {
+    Column({ space: 12 }) {
+      if (this.recordId > 0) {
+        this.score()
+      }
+      Painting({
+        work: this.clue.answer, clue: this.clue, zoom: this.zoom,
+        x: this.matched() ? this.attempt.x : -1, y: this.matched() ? this.attempt.y : -1,
+        onDiscover: () => { this.expanded = !this.expanded; }
+      })
+      Text(this.matched() ? '橙点是你的落点，金圈是线索区域' : '金圈标出了线索区域')
+        .fontColor(MUTED).fontSize(14)
+      Column({ space: 8 }) {
+        Text((this.expanded ? '−   ' : '＋   ') + this.clue.name + '   ·   ' +
+          (this.expanded ? '收起解说' : '点金圈或这里看解说'))
+          .fontColor(GREEN).fontWeight(FontWeight.Medium).fontSize(16).width('100%')
+        if (this.expanded) {
+          Text(this.clue.discovery).fontColor(INK).lineHeight(25).fontSize(16)
+        }
+      }.width('100%').padding(14).borderRadius(12).backgroundColor(Color.White)
+      .onClick(() => { this.expanded = !this.expanded; })
+    }.width('100%')
+  }
+
+  @Builder
+  details() {
+    Column({ space: 10 }) {
+      Text(this.clue.answer.title).fontSize(24).fontWeight(FontWeight.Bold).fontColor(INK)
+      Text(this.clue.answer.artist + '   ·   ' + this.clue.answer.date).fontSize(16).fontColor(RUST)
+      Text(this.clue.answer.original).fontColor(MUTED).fontSize(15)
+      Text('克利夫兰艺术博物馆   ·   ' + this.clue.answer.accession + '   ·   CC0')
+        .fontColor(MUTED).fontSize(13)
+      Divider().margin({ top: 6, bottom: 6 })
+      Button('回到展厅').width('100%').height(46).fontColor(GREEN).backgroundColor(TINT)
+        .onClick(() => this.stack.clear())
+    }.width('100%').alignItems(HorizontalAlign.Start)
+  }
+
+  build() {
+    NavDestination() {
+      Column() {
+        Header({ stack: this.stack, label: this.recordId > 0 ? '揭晓答案' : '作品详情' })
+        if (this.loading) {
+          WaitView()
+        } else if (this.failed) {
+          Notice({ message: '未能读取作品或成绩。', onAction: () => this.load() })
+        } else {
+          Scroll() {
+            GridRow({ gutter: { x: 24, y: 22 }, breakpoints: {
+              value: ['720vp'], reference: BreakpointsReference.ComponentSize
+            } }) {
+              GridCol({ span: { xs: 12, sm: 7 } }) {
+                this.artwork()
+              }
+              GridCol({ span: { xs: 12, sm: 5 } }) {
+                this.details()
+              }
+            }
+            .width('100%').constraintSize({ maxWidth: 1180 }).padding({ left: 18, right: 18, top: 6, bottom: 32 })
+          }.width('100%').layoutWeight(1).align(Alignment.Top)
+        }
+      }.width('100%').height('100%').backgroundColor(PAPER)
+    }.hideTitleBar(true)
+    .onShown(() => {
+      this.visible = true;
+      this.startZoom();
+    })
+    .onHidden(() => {
+      this.visible = false;
+      clearTimeout(this.timer);
+      this.timer = -1;
+    })
+  }
+}
