@@ -1,5 +1,6 @@
 import { Painting } from '../components/Painting';
 import { Notebook } from '../components/Notebook';
+import { MuseumCaption } from '../components/MuseumCaption';
 import { GREEN, Header, INK, MUTED, Notice, PAPER, RUST, TINT, WaitView } from '../components/Shared';
 import { store } from '../data/ArtStore';
 import { Clue, CLUES, findByWork, findClue } from '../model/Catalog';
@@ -16,6 +17,7 @@ export struct Reveal {
   @State private failed: boolean = false;
   @State private zoom: boolean = true;
   @State private expanded: boolean = false;
+  @State private artworkUri: string = '';
   private timer: number = -1;
   private visible: boolean = false;
 
@@ -85,7 +87,8 @@ export struct Reveal {
         this.score()
       }
       Painting({
-        work: this.clue.answer, clue: this.clue, zoom: this.zoom,
+        work: this.clue.answer, clue: this.clue, zoom: this.zoom, uri: this.artworkUri,
+        onBroken: () => { this.artworkUri = ''; },
         x: this.matched() ? this.attempt.x : -1, y: this.matched() ? this.attempt.y : -1,
         onDiscover: () => { this.expanded = !this.expanded; }
       })
@@ -108,9 +111,7 @@ export struct Reveal {
     Column({ space: 10 }) {
       Text(this.clue.answer.title).fontSize(24).fontWeight(FontWeight.Bold).fontColor(INK)
       Text(this.clue.answer.artist + '   ·   ' + this.clue.answer.date).fontSize(16).fontColor(RUST)
-      Text(this.clue.answer.original).fontColor(MUTED).fontSize(15)
-      Text('克利夫兰艺术博物馆   ·   ' + this.clue.answer.accession + '   ·   CC0')
-        .fontColor(MUTED).fontSize(13)
+      MuseumCaption({ work: this.clue.answer, uri: $artworkUri })
       Divider().margin({ top: 6, bottom: 6 })
       Notebook({ workId: this.clue.answer.id })
       if (this.stack.size() === 1) {

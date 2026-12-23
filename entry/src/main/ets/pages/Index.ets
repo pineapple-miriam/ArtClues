@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { DetailCrop } from '../components/Painting';
+import { MuseumCaption } from '../components/MuseumCaption';
 import { GOLD, GREEN, INK, MUTED, Notice, PAPER, RUST, TINT, WaitView } from '../components/Shared';
 import { store } from '../data/ArtStore';
 import { Clue, CLUES, Exhibition, EXHIBITIONS, findClue } from '../model/Catalog';
@@ -17,6 +18,7 @@ struct Index {
   @State private error: string = '';
   @State private progress: Attempt[] = [];
   @State private finished: number = 0;
+  @State private coverUri: string = '';
 
   aboutToAppear(): void {
     this.open();
@@ -70,7 +72,8 @@ struct Index {
   @Builder
   cover() {
     Stack({ alignContent: Alignment.BottomStart }) {
-      Image(CLUES[3].answer.image).width('100%').height(205).objectFit(ImageFit.Cover)
+      Image(this.coverUri || CLUES[3].answer.image).width('100%').height(205).objectFit(ImageFit.Cover)
+        .onError(() => { this.coverUri = ''; })
       Column().width('100%').height(205)
         .linearGradient({ angle: 180, colors: [['#000D231C', 0], ['#ED0D2D26', 1]] })
       Column({ space: 6 }) {
@@ -123,7 +126,10 @@ struct Index {
         } else {
           Scroll() {
             Column({ space: 22 }) {
-              this.cover()
+              Column({ space: 8 }) {
+                this.cover()
+                MuseumCaption({ work: CLUES[3].answer, compact: true, uri: $coverUri })
+              }
               if (this.error) {
                 Text(this.error).fontColor(RUST).onClick(() => this.refresh())
               }

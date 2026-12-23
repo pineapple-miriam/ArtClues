@@ -28,6 +28,7 @@ class ArtStore {
     await db.executeSql('CREATE UNIQUE INDEX IF NOT EXISTS active_clue ON attempts(clue) WHERE score = -1');
     await db.executeSql('CREATE TABLE IF NOT EXISTS wall (' +
       "work INTEGER PRIMARY KEY, favorite INTEGER DEFAULT 0, note TEXT DEFAULT '', updated INTEGER DEFAULT 0)");
+    await db.executeSql('CREATE TABLE IF NOT EXISTS museum (work INTEGER PRIMARY KEY, metadata TEXT NOT NULL)');
     this.database = db;
   }
 
@@ -119,6 +120,20 @@ class ArtStore {
   async favorite(id: number, enabled: boolean): Promise<void> {
     await this.write('INSERT OR IGNORE INTO wall(work) VALUES(?)', [id]);
     await this.write('UPDATE wall SET favorite=?, updated=? WHERE work=?', [enabled ? 1 : 0, Date.now(), id]);
+  }
+
+  cache(id: number, metadata: string): Promise<void> {
+    return this.write('INSERT OR REPLACE INTO museum(work,metadata) VALUES(?,?)', [id, metadata]);
+  }
+
+  async metadata(id: number): Promise<string> {
+    await this.pending;
+    const cursor = await this.db().querySql('SELECT metadata FROM museum WHERE work=?', [id]);
+    try {
+      return cursor.goToNextRow() ? cursor.getString(0) : '';
+    } finally {
+      cursor.close();
+    }
   }
 
   async note(id: number, value: string): Promise<void> {

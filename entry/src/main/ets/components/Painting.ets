@@ -37,6 +37,8 @@ export struct Painting {
   @Prop y: number = -1;
   clue?: Clue;
   @Prop zoom: boolean = false;
+  @Prop uri: string = '';
+  onBroken: () => void = () => {};
   onMark: (x: number, y: number) => void = () => {};
   onDiscover: () => void = () => {};
   private frameWidth: number = 0;
@@ -78,8 +80,9 @@ export struct Painting {
 
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
-      Image(this.work.image)
+      Image(this.uri || this.work.image)
         .width('100%').height('100%').objectFit(ImageFit.Fill)
+        .onError(() => { if (this.uri) { this.onBroken(); } })
         .scale({ x: this.zoom ? 1 / 0.14 : 1, y: this.zoom ? 1 / 0.14 : 1,
           centerX: this.pivot(true), centerY: this.pivot(false) })
         .animation({ duration: 720, curve: Curve.EaseInOut })
