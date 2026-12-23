@@ -1,0 +1,27 @@
+# DevEco 本地配置和构建输出
+.idea/
+.hvigor/
+.arkui-x/
+.preview/
+.preview-cache/
+.build/
+build/
+oh_modules/
+local.properties
+**/.cxx/
+**/.externalNativeBuild/
+*.log
+.DS_Store
+Thumbs.db
+
+# 本地签名和凭据
+*.p12
+*.p7b
+*.cer
+*.jks
+*.keystore
+*.pem
+*.key
+.env
+signing/
+build-profile.local.json5
