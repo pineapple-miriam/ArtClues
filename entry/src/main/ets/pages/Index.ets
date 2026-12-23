@@ -6,6 +6,7 @@ import { Clue, CLUES, Exhibition, EXHIBITIONS, findClue } from '../model/Catalog
 import { Attempt, IN_PROGRESS } from '../model/Game';
 import { Play } from './Play';
 import { Reveal } from './Reveal';
+import { Wall } from './Wall';
 
 @Entry
 @Component
@@ -59,6 +60,10 @@ struct Index {
       Play({ stack: this.stack, clue: findClue(param as string) ?? CLUES[0] })
     } else if (name === 'Reveal') {
       Reveal({ stack: this.stack, recordId: param as number })
+    } else if (name === 'Work') {
+      Reveal({ stack: this.stack, workId: param as number })
+    } else if (name === 'Wall') {
+      Wall({ stack: this.stack })
     }
   }
 
@@ -108,6 +113,8 @@ struct Index {
         Row({ space: 10 }) {
           Image($r('app.media.app_icon')).width(40).height(40).borderRadius(12)
           Text('画里找线索').fontColor(INK).fontSize(23).fontWeight(FontWeight.Bold).layoutWeight(1)
+          Button('个人展墙').fontSize(15).fontColor(GREEN).backgroundColor(TINT).height(40)
+            .enabled(this.ready).onClick(() => this.stack.pushPathByName('Wall', 0))
         }.width('100%').padding({ top: 14, bottom: 12, left: 18, right: 18 })
         if (this.busy) {
           WaitView()

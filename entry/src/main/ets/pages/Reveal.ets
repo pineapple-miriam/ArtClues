@@ -1,4 +1,5 @@
 import { Painting } from '../components/Painting';
+import { Notebook } from '../components/Notebook';
 import { GREEN, Header, INK, MUTED, Notice, PAPER, RUST, TINT, WaitView } from '../components/Shared';
 import { store } from '../data/ArtStore';
 import { Clue, CLUES, findByWork, findClue } from '../model/Catalog';
@@ -111,6 +112,11 @@ export struct Reveal {
       Text('克利夫兰艺术博物馆   ·   ' + this.clue.answer.accession + '   ·   CC0')
         .fontColor(MUTED).fontSize(13)
       Divider().margin({ top: 6, bottom: 6 })
+      Notebook({ workId: this.clue.answer.id })
+      if (this.stack.size() === 1) {
+        Button('查看个人展墙').width('100%').height(46).backgroundColor(GREEN)
+          .onClick(() => this.stack.replacePathByName('Wall', 0))
+      }
       Button('回到展厅').width('100%').height(46).fontColor(GREEN).backgroundColor(TINT)
         .onClick(() => this.stack.clear())
     }.width('100%').alignItems(HorizontalAlign.Start)
