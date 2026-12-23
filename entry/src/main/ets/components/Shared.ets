@@ -9,13 +9,21 @@ export const GOLD: string = '#FFDD89';
 @Component
 export struct Header {
   stack: NavPathStack = new NavPathStack();
-  label: string = '';
+  label: ResourceStr = '';
+  onBack?: () => void;
+  @Prop locked: boolean = false;
 
   build() {
     Row({ space: 12 }) {
       Button('‹  返回')
         .fontSize(15).fontColor(GREEN).backgroundColor(TINT)
-        .height(40).onClick(() => { this.stack.pop(); })
+        .height(40).enabled(!this.locked).onClick(() => {
+          if (this.onBack) {
+            this.onBack();
+          } else {
+            this.stack.pop();
+          }
+        })
       Text(this.label).fontSize(18).fontWeight(FontWeight.Bold).fontColor(INK).layoutWeight(1)
     }
     .width('100%').padding({ left: 18, right: 18, top: 12, bottom: 10 }).backgroundColor(PAPER)

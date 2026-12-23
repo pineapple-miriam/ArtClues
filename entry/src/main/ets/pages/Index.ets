@@ -24,6 +24,14 @@ struct Index {
     this.open();
   }
 
+  private rules(): void {
+    this.getUIContext().showAlertDialog({
+      title: $r('app.string.rules_title'),
+      message: $r('app.string.rules'),
+      confirm: { value: '知道了', action: () => {} }
+    });
+  }
+
   private async open(): Promise<void> {
     this.busy = true;
     try {
@@ -80,7 +88,8 @@ struct Index {
         Text('主题展厅    /    已完成 ' + this.finished + ' 题，共 ' + CLUES.length + ' 题')
           .fontColor(GOLD).fontSize(14).fontWeight(FontWeight.Medium)
         Text('从一处细节，认出一幅画').fontSize(22).fontWeight(FontWeight.Bold).fontColor(Color.White)
-        Text('选出原画，再点出线索藏在哪里。').fontSize(15).fontColor(Color.White)
+        Button($r('app.string.rules_title')).height(36).fontSize(14).backgroundColor(GOLD).fontColor(INK)
+          .onClick(() => this.rules())
       }.alignItems(HorizontalAlign.Start).padding(18)
     }.width('100%').borderRadius(18).clip(true).backgroundColor(GREEN)
   }
@@ -115,8 +124,8 @@ struct Index {
       Column() {
         Row({ space: 10 }) {
           Image($r('app.media.app_icon')).width(40).height(40).borderRadius(12)
-          Text('画里找线索').fontColor(INK).fontSize(23).fontWeight(FontWeight.Bold).layoutWeight(1)
-          Button('个人展墙').fontSize(15).fontColor(GREEN).backgroundColor(TINT).height(40)
+          Text($r('app.string.app_name')).fontColor(INK).fontSize(23).fontWeight(FontWeight.Bold).layoutWeight(1)
+          Button($r('app.string.wall')).fontSize(15).fontColor(GREEN).backgroundColor(TINT).height(40)
             .enabled(this.ready).onClick(() => this.stack.pushPathByName('Wall', 0))
         }.width('100%').padding({ top: 14, bottom: 12, left: 18, right: 18 })
         if (this.busy) {

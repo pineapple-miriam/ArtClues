@@ -22,6 +22,7 @@ export struct Reveal {
   @State private artworkUri: string = '';
   @State private exporting: boolean = false;
   @State private exportStatus: string = '';
+  @State private dirty: boolean = false;
   private timer: number = -1;
   private visible: boolean = false;
 
@@ -57,6 +58,28 @@ export struct Reveal {
       this.zoom = false;
       this.timer = -1;
     }, 360);
+  }
+
+  private leave(action: () => void): void {
+    if (!this.dirty) {
+      action();
+      return;
+    }
+    this.getUIContext().showAlertDialog({
+      title: $r('app.string.discard_title'),
+      message: $r('app.string.discard_body'),
+      primaryButton: { value: $r('app.string.keep_editing'), action: () => {} },
+      secondaryButton: { value: $r('app.string.discard'), fontColor: RUST, action: action }
+    });
+  }
+
+  private back(): void {
+    this.leave(() => { this.stack.pop(); });
+  }
+
+  private next(): void {
+    const index = CLUES.findIndex((item: Clue) => item.id === this.clue.id);
+    this.leave(() => this.stack.replacePathByName('Play', CLUES[(index + 1) % CLUES.length].id));
   }
 
   private matched(): boolean {
@@ -146,20 +169,23 @@ export struct Reveal {
         Text(this.exportStatus).fontSize(14).fontColor(MUTED)
       }
       Divider().margin({ top: 6, bottom: 6 })
-      Notebook({ workId: this.clue.answer.id })
+      Notebook({ workId: this.clue.answer.id, dirty: $dirty })
       if (this.stack.size() === 1) {
-        Button('查看个人展墙').width('100%').height(46).backgroundColor(GREEN)
-          .onClick(() => this.stack.replacePathByName('Wall', 0))
+        Button(this.clue.id === CLUES[CLUES.length - 1].id ? '从第一题再看一遍' : '下一道线索  ›')
+          .width('100%').height(46).backgroundColor(GREEN).onClick(() => this.next())
+        Button('查看个人展墙').width('100%').height(46).fontColor(GREEN).backgroundColor(TINT)
+          .onClick(() => this.leave(() => this.stack.replacePathByName('Wall', 0)))
       }
-      Button('回到展厅').width('100%').height(46).fontColor(GREEN).backgroundColor(TINT)
-        .onClick(() => this.stack.clear())
+      Button($r('app.string.to_gallery')).width('100%').height(46).fontColor(GREEN).backgroundColor(TINT)
+        .onClick(() => this.leave(() => this.stack.clear()))
     }.width('100%').alignItems(HorizontalAlign.Start)
   }
 
   build() {
     NavDestination() {
       Column() {
-        Header({ stack: this.stack, label: this.recordId > 0 ? '揭晓答案' : '作品详情' })
+        Header({ stack: this.stack, label: this.recordId > 0 ? $r('app.string.reveal') : $r('app.string.artwork'),
+          onBack: () => this.back() })
         if (this.loading) {
           WaitView()
         } else if (this.failed) {
@@ -181,6 +207,13 @@ export struct Reveal {
         }
       }.width('100%').height('100%').backgroundColor(PAPER)
     }.hideTitleBar(true)
+    .onBackPressed(() => {
+      if (!this.dirty) {
+        return false;
+      }
+      this.back();
+      return true;
+    })
     .onShown(() => {
       this.visible = true;
       this.startZoom();

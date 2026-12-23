@@ -5,6 +5,7 @@ import { GREEN, INK, MUTED, Notice, PAPER, RUST, TINT, WaitView } from './Shared
 @Component
 export struct Notebook {
   workId: number = 0;
+  @Link dirty: boolean;
   @State private favorite: boolean = false;
   @State private saved: string = '';
   @State private draft: string = '';
@@ -24,6 +25,7 @@ export struct Notebook {
       this.favorite = rows.length > 0 && rows[0].favorite;
       this.saved = rows.length > 0 ? rows[0].note : '';
       this.draft = this.saved;
+      this.dirty = false;
       this.failed = false;
     } catch {
       this.failed = true;
@@ -63,6 +65,7 @@ export struct Notebook {
       await store.note(this.workId, content);
       this.saved = content;
       this.draft = content;
+      this.dirty = false;
       this.feedback = remove ? '笔记已删除' : '笔记已保存到展墙';
     } catch {
       this.feedback = '笔记未更新，请重试。';
@@ -97,6 +100,7 @@ export struct Notebook {
           .height(110).width('100%').fontSize(16).fontColor(INK).backgroundColor(Color.White)
           .onChange((value: string) => {
             this.draft = value;
+            this.dirty = value.trim() !== this.saved;
             this.feedback = '';
           })
         Row({ space: 10 }) {

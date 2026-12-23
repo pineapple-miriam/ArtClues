@@ -101,7 +101,7 @@ export struct Wall {
   build() {
     NavDestination() {
       Column({ space: 12 }) {
-        Header({ stack: this.stack, label: '个人展墙' })
+        Header({ stack: this.stack, label: $r('app.string.wall') })
         Row({ space: 6 }) {
           ForEach(this.sections, (section: string, index: number) => {
             Button(section).layoutWeight(1).fontSize(15)

@@ -134,7 +134,7 @@ export struct Play {
   build() {
     NavDestination() {
       Column() {
-        Header({ stack: this.stack, label: this.clue.name })
+        Header({ stack: this.stack, label: this.clue.name, locked: this.submitting })
         if (this.loading) {
           WaitView()
         } else if (this.draft.id === 0) {
@@ -156,6 +156,6 @@ export struct Play {
           }.layoutWeight(1).width('100%').align(Alignment.Top)
         }
       }.width('100%').height('100%').backgroundColor(PAPER)
-    }.hideTitleBar(true)
+    }.hideTitleBar(true).onBackPressed(() => this.submitting)
   }
 }

@@ -1,0 +1,48 @@
+{
+  "string": [
+    {
+      "name": "gallery",
+      "value": "主题展厅"
+    },
+    {
+      "name": "wall",
+      "value": "个人展墙"
+    },
+    {
+      "name": "reveal",
+      "value": "揭晓答案"
+    },
+    {
+      "name": "artwork",
+      "value": "作品详情"
+    },
+    {
+      "name": "to_gallery",
+      "value": "回到展厅"
+    },
+    {
+      "name": "rules_title",
+      "value": "玩法与计分"
+    },
+    {
+      "name": "rules",
+      "value": "先看一块画面，选出它所属的原画，再在画上点出位置。提交前可以移动落点，换画会清除落点。\n\n选对画得 60 分，位置也正确再得 40 分。每次扩大线索扣 10 分，最多两次，最低 0 分。\n\n中途返回会保留进度。揭晓后点金圈阅读解说，或把发现写进个人展墙。"
+    },
+    {
+      "name": "discard_title",
+      "value": "还有未保存的笔记"
+    },
+    {
+      "name": "discard_body",
+      "value": "现在离开会丢失本次修改。之前保存的内容仍会保留。"
+    },
+    {
+      "name": "keep_editing",
+      "value": "继续编辑"
+    },
+    {
+      "name": "discard",
+      "value": "放弃修改"
+    }
+  ]
+}
