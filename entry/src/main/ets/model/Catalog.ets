@@ -58,6 +58,36 @@ const tide: Artwork = {
   artist: '克洛德·莫奈', date: '1882', accession: '1947.196',
   image: $r('app.media.art_125234'), ratio: 900 / 664
 };
+const amsterdam: Artwork = {
+  id: 141166, title: '阿姆斯特丹绅士运河', original: 'Herengracht, Amsterdam',
+  artist: '扬·韦纳茨', date: '约 1661', accession: '1964.419',
+  image: $r('app.media.art_141166'), ratio: 750 / 613
+};
+const venice: Artwork = {
+  id: 136274, title: '威尼斯的一座桥', original: 'A Bridge in Venice',
+  artist: '莫里斯·普伦德加斯特', date: '1899', accession: '1960.164',
+  image: $r('app.media.art_136274'), ratio: 1185 / 893
+};
+const market: Artwork = {
+  id: 74228, title: '鱼市', original: 'Fishmarket',
+  artist: '卡米耶·毕沙罗', date: '1902', accession: '2020.113',
+  image: $r('app.media.art_74228'), ratio: 900 / 721
+};
+const autumn: Artwork = {
+  id: 172806, title: '秋日林间小径', original: 'Autumn, a Wood Path',
+  artist: '桑福德·罗宾逊·吉福德', date: '1876', accession: '1922.220',
+  image: $r('app.media.art_172806'), ratio: 745 / 893
+};
+const chopper: Artwork = {
+  id: 139728, title: '伐木人', original: 'The Wood Chopper',
+  artist: '乔治·英尼斯', date: '1849', accession: '1963.501',
+  image: $r('app.media.art_139728'), ratio: 1080 / 893
+};
+const well: Artwork = {
+  id: 150010, title: '路边的井', original: 'Well at the Side of a Road',
+  artist: '阿道夫·阿皮安', date: '1860 年代', accession: '1980.227',
+  image: $r('app.media.art_150010'), ratio: 1263 / 771
+};
 
 // 坐标取自馆方完整原图，中心和判定半径均按原图宽高归一化。
 const table: Clue[] = [
@@ -102,12 +132,56 @@ const shore: Clue[] = [
   }
 ];
 
-export const EXHIBITIONS: Exhibition[] = [
-  { name: '桌上的微光', subtitle: '顺着玻璃、果皮与坚果的纹理找答案', works: table },
-  { name: '潮水之间', subtitle: '在海岸与港口寻找画中人', works: shore }
+const city: Clue[] = [
+  {
+    id: 'swan', name: '桥前的白影', question: '找出运河里那只低着头的白天鹅。',
+    answer: amsterdam, choices: [venice, amsterdam, market],
+    centerX: 0.75, centerY: 0.865, radiusX: 0.056, radiusY: 0.052,
+    discovery: '低头的白天鹅身边还有一只抬着头。暗色水面让这两处白笔触格外清晰，沿水面向后看就会遇见整排石桥桥洞。'
+  },
+  {
+    id: 'tricolor', name: '桥上的风', question: '找到桥顶飘起的绿、白、红三色旗。',
+    answer: venice, choices: [venice, market, amsterdam],
+    centerX: 0.335, centerY: 0.177, radiusX: 0.067, radiusY: 0.102,
+    discovery: '旗面从旗杆斜向左下方展开，红色在蓝天里格外鲜明。视线沿旗杆降下来，正好落在桥顶穿行的人群里。'
+  },
+  {
+    id: 'archway', name: '鱼市入口', question: '找到人群涌入的那扇深色拱门。',
+    answer: market, choices: [amsterdam, venice, market],
+    centerX: 0.191, centerY: 0.7, radiusX: 0.063, radiusY: 0.071,
+    discovery: '鱼市的拱门藏在画面左侧的浅色三角墙下。门内很暗，门外的人群用密集的短笔触画成，一眼能看出集市最拥挤的位置。'
+  }
 ];
 
-export const CLUES: Clue[] = table.concat(shore);
+const woodland: Clue[] = [
+  {
+    id: 'leaflit-path', name: '落叶里的光', question: '找出小径前方被阳光照亮的一片落叶。',
+    answer: autumn, choices: [well, autumn, chopper],
+    centerX: 0.578, centerY: 0.941, radiusX: 0.091, radiusY: 0.048,
+    discovery: '画面下方的落叶很亮，小径往深处却渐渐没入褐色。亮斑和上方淡蓝的树隙把视线从脚下带到树林尽头。'
+  },
+  {
+    id: 'axe', name: '树下的伐木人', question: '找出草地上站着的红背心伐木人。',
+    answer: chopper, choices: [autumn, well, chopper],
+    centerX: 0.511, centerY: 0.789, radiusX: 0.043, radiusY: 0.061,
+    discovery: '伐木人和坐着的同伴都很小，红背心和蓝衣却容易被看见。两个人的身高衬出了身后大树的体量。'
+  },
+  {
+    id: 'stone-trough', name: '井边的石槽', question: '找到井前那只边缘被照亮的长方形石槽。',
+    answer: well, choices: [well, chopper, autumn],
+    centerX: 0.636, centerY: 0.718, radiusX: 0.087, radiusY: 0.072,
+    discovery: '浅色石沿包着深凹的槽口，井旁的木桶更圆、更暗。两种取水器具让这段幽静的路有了日常生活的痕迹。'
+  }
+];
+
+export const EXHIBITIONS: Exhibition[] = [
+  { name: '桌上的微光', subtitle: '顺着玻璃、果皮与坚果的纹理找答案', works: table },
+  { name: '潮水之间', subtitle: '在海岸与港口寻找画中人', works: shore },
+  { name: '桥街之间', subtitle: '沿着城市的河道、拱桥和集市找线索', works: city },
+  { name: '林间小路', subtitle: '在枝叶、树影和草地之间寻找细节', works: woodland }
+];
+
+export const CLUES: Clue[] = table.concat(shore, city, woodland);
 
 export function findClue(id: string): Clue | undefined {
   return CLUES.find((clue: Clue) => clue.id === id);

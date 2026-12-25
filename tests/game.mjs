@@ -10,8 +10,9 @@ const sources = readModel('Catalog') + '\n' + readModel('Game').replace(/^import
 const js = 'const $r = key => key;\n' + stripTypeScriptTypes(sources);
 const game = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
 const { CLUES, canSubmit, choose, pointsFor, cropFor, inTarget } = game;
-assert.equal(new Set(CLUES.map(c => c.id)).size, 6);
-assert.equal(new Set(CLUES.map(c => c.answer.id)).size, 6);
+assert.equal(CLUES.length, 12);
+assert.equal(new Set(CLUES.map(c => c.id)).size, CLUES.length);
+assert.equal(new Set(CLUES.map(c => c.answer.id)).size, CLUES.length);
 for (const clue of CLUES) {
   assert.equal(new Set(clue.choices.map(work => work.id)).size, 3);
   const a = game.blankAttempt(clue.id);
@@ -53,4 +54,4 @@ for (const clue of CLUES) {
   assert.equal(canSubmit(clue, a), false);
 }
 assert.equal(game.countCharacters('画🖼'), 2);
-console.log('通过 6 题的选图、定位、提示、裁剪、提交状态及字符计数检查');
+console.log('通过 12 题的选图、定位、提示、裁剪、提交状态及字符计数检查');
