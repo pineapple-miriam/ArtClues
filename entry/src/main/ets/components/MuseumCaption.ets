@@ -1,5 +1,5 @@
 import { Artwork, CLUES } from '../model/Catalog';
-import { available, cachedItem, fetchImage, fetchInfo, MuseumItem } from '../data/Museum';
+import { available, cachedItem, describe, fetchImage, fetchInfo, MuseumItem } from '../data/Museum';
 import { GREEN, MUTED, RUST, TINT } from './Shared';
 
 @Component
@@ -10,6 +10,8 @@ export struct MuseumCaption {
   @State private item?: MuseumItem = undefined;
   @State private busy: boolean = true;
   @State private issue: string = '';
+  @State private infoOnline: boolean = false;
+  @State private imageOnline: boolean = false;
   private disposed: boolean = false;
 
   aboutToAppear(): void {
@@ -24,6 +26,8 @@ export struct MuseumCaption {
   private async refresh(): Promise<void> {
     this.busy = true;
     this.issue = '';
+    this.infoOnline = false;
+    this.imageOnline = false;
     try {
       const context = this.getUIContext().getHostContext();
       if (!context) {
@@ -42,7 +46,7 @@ export struct MuseumCaption {
         }
       }
       if (!(await available())) {
-        this.issue = '当前离线';
+        this.issue = '当前无网络，连接网络后可重试';
         return;
       }
       if (this.disposed) {
@@ -52,14 +56,16 @@ export struct MuseumCaption {
       if (this.disposed) {
         return;
       }
+      this.item = describe(data);
+      this.infoOnline = true;
       try {
-        const fresh = await fetchImage(context.cacheDir, data);
+        const freshUri = await fetchImage(context.cacheDir, data);
         if (!this.disposed) {
-          this.item = fresh;
-          this.uri = fresh.uri;
+          this.uri = freshUri;
+          this.imageOnline = true;
         }
-      } catch {
-        this.issue = '馆藏图片加载失败';
+      } catch (error) {
+        this.issue = (error as Error).message;
       }
     } catch {
       this.issue = '馆藏资料请求失败';
@@ -68,17 +74,10 @@ export struct MuseumCaption {
     }
   }
 
-  private status(): string {
-    if (this.busy) {
-      return '正在更新馆藏…';
-    }
-    if (this.item && !this.uri) {
-      return '图片无法显示 · 已切换内置图';
-    }
-    if (this.issue) {
-      return this.issue + (this.uri ? ' · 使用本机缓存' : ' · 使用内置馆藏');
-    }
-    return '在线馆藏  ·  CC0';
+  private source(): string {
+    const details = this.infoOnline ? '资料已联网' : (this.item ? '缓存资料' : '内置资料');
+    const picture = !this.uri ? '内置图片' : (this.imageOnline ? '在线下载图片' : '缓存图片');
+    return details + ' · ' + picture;
   }
 
   build() {
@@ -87,11 +86,17 @@ export struct MuseumCaption {
         if (this.busy) {
           LoadingProgress().width(18).height(18).color(GREEN)
         }
-        Text(this.status()).fontSize(14).fontColor(this.issue ? RUST : GREEN).layoutWeight(1)
-        Button(this.issue || (!this.busy && !this.uri) ? '重试' : '刷新')
+        Text(this.busy ? '正在联网更新馆藏…' : this.source())
+          .fontSize(14).fontColor(GREEN).layoutWeight(1)
+        Button('联网刷新')
           .fontSize(14).height(36).fontColor(GREEN).backgroundColor(TINT)
           .enabled(!this.busy).onClick(() => this.refresh())
       }.width('100%')
+      if (!this.busy && this.issue) {
+        Text(this.issue).fontSize(13).fontColor(RUST)
+      } else if (!this.busy && this.imageOnline && !this.uri) {
+        Text('设备无法显示下载图，已切换内置图片').fontSize(13).fontColor(RUST)
+      }
       if (this.compact) {
         Text('封面  ·  ' + (this.item ? this.item.title : this.work.title))
           .fontSize(13).fontColor(MUTED)

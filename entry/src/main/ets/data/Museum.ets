@@ -1,6 +1,8 @@
 import { connection, http } from '@kit.NetworkKit';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { image } from '@kit.ImageKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { Artwork } from '../model/Catalog';
 import { store } from './ArtStore';
 
@@ -39,6 +41,13 @@ export interface MuseumItem {
   uri: string;
 }
 
+const TAG: string = 'ArtCluesMuseum';
+
+function sameProportions(width: number, height: number, ratio: number): boolean {
+  // 馆方 CDN 可能按长边缩放并取整，容许百分之一的比例误差。
+  return width > 0 && height > 0 && Math.abs(width / height / ratio - 1) <= 0.01;
+}
+
 function validate(work: Artwork, source: MuseumWork): void {
   const picture = source.images.web;
   const creator = source.creators[0].description;
@@ -47,7 +56,7 @@ function validate(work: Artwork, source: MuseumWork): void {
     source.share_license_status !== 'CC0' || typeof source.title !== 'string' || !source.title.trim() ||
     typeof creator !== 'string' || !creator.trim() ||
     typeof source.creation_date !== 'string' || !source.creation_date.trim() ||
-    !(picture.height > 0 && picture.width > 0 && Math.abs(picture.width / picture.height - work.ratio) < 0.001) ||
+    !sameProportions(picture.width, picture.height, work.ratio) ||
     picture.url !== 'https://openaccess-cdn.clevelandart.org/' + work.accession + '/' + work.accession + '_web.jpg') {
     throw new Error('馆藏数据不匹配');
   }
@@ -58,10 +67,10 @@ async function request(url: string, kind: http.HttpDataType): Promise<http.HttpR
   try {
     const response = await client.request(url, {
       method: http.RequestMethod.GET, expectDataType: kind, usingCache: false,
-      connectTimeout: 5000, readTimeout: 9000, maxLimit: 8 * 1024 * 1024
+      connectTimeout: 6000, readTimeout: 12000, maxLimit: 8 * 1024 * 1024
     });
     if (response.responseCode !== 200) {
-      throw new Error('馆藏请求失败');
+      throw new Error('HTTP ' + response.responseCode);
     }
     return response;
   } finally {
@@ -83,14 +92,22 @@ export async function fetchInfo(work: Artwork): Promise<MuseumWork> {
     http.HttpDataType.STRING);
   const body = JSON.parse(response.result as string) as ResponseBody;
   validate(work, body.data);
+  try {
+    await store.cache(work.id, JSON.stringify(body.data));
+  } catch (error) {
+    hilog.warn(0x0000, TAG, '作品 %{public}d 的资料缓存失败 %{public}d', work.id, (error as BusinessError).code);
+  }
   return body.data;
 }
 
+export function describe(data: MuseumWork): MuseumItem {
+  return { title: data.title, creator: data.creators[0].description, date: data.creation_date, uri: '' };
+}
+
 function itemOf(data: MuseumWork, path: string): MuseumItem {
-  return {
-    title: data.title, creator: data.creators[0].description, date: data.creation_date,
-    uri: fileUri.getUriFromPath(path)
-  };
+  const item = describe(data);
+  item.uri = fileUri.getUriFromPath(path);
+  return item;
 }
 
 function pathOf(directory: string, id: number): string {
@@ -100,26 +117,50 @@ function pathOf(directory: string, id: number): string {
 export async function cachedItem(directory: string, work: Artwork): Promise<MuseumItem | undefined> {
   const json = await store.metadata(work.id);
   const path = pathOf(directory, work.id);
-  if (!json || !(await fs.access(path))) {
+  if (!json) {
     return undefined;
   }
   const data = JSON.parse(json) as MuseumWork;
   validate(work, data);
-  return itemOf(data, path);
+  try {
+    return await fs.access(path) ? itemOf(data, path) : describe(data);
+  } catch {
+    return describe(data);
+  }
 }
 
-export async function fetchImage(directory: string, data: MuseumWork): Promise<MuseumItem> {
+export async function fetchImage(directory: string, data: MuseumWork): Promise<string> {
   const web = data.images.web;
-  const response = await request(web.url, http.HttpDataType.ARRAY_BUFFER);
-  const buffer = response.result as ArrayBuffer;
-  const source = image.createImageSource(buffer);
+  let buffer: ArrayBuffer;
   try {
-    const info = await source.getImageInfo();
-    if (info.size.width !== web.width || info.size.height !== web.height) {
-      throw new Error('图像尺寸与馆藏信息不符');
+    const response = await request(web.url, http.HttpDataType.ARRAY_BUFFER);
+    if (!(response.result instanceof ArrayBuffer)) {
+      throw new Error('图像响应不是二进制');
     }
-  } finally {
-    await source.release();
+    buffer = response.result;
+  } catch (error) {
+    const failure = error as BusinessError;
+    hilog.warn(0x0000, TAG, '作品 %{public}d CDN 下载失败 %{public}s', data.id, failure.message);
+    throw new Error('图片服务器暂时不可达');
+  }
+
+  try {
+    const bytes = new Uint8Array(buffer);
+    if (bytes.length < 4 || bytes[0] !== 255 || bytes[1] !== 216) {
+      throw new Error('图像响应不是 JPEG');
+    }
+    const source = image.createImageSource(buffer);
+    try {
+      const info = await source.getImageInfo();
+      if (!sameProportions(info.size.width, info.size.height, web.width / web.height)) {
+        throw new Error('收到的画幅比例与馆藏资料不符');
+      }
+    } finally {
+      await source.release();
+    }
+  } catch (error) {
+    hilog.warn(0x0000, TAG, '作品 %{public}d 图像校验失败 %{public}s', data.id, (error as BusinessError).message);
+    throw new Error('馆方图片格式或比例异常');
   }
 
   const path = pathOf(directory, data.id);
@@ -134,10 +175,11 @@ export async function fetchImage(directory: string, data: MuseumWork): Promise<M
       await fs.close(file);
     }
     await fs.rename(temp, path);
-  } catch {
+  } catch (error) {
     await fs.unlink(temp).catch(() => {});
-    throw new Error('馆藏图片缓存写入失败');
+    hilog.warn(0x0000, TAG, '作品 %{public}d 缓存写入失败 %{public}s', data.id, (error as BusinessError).message);
+    throw new Error('本机图片缓存写入失败');
   }
-  await store.cache(data.id, JSON.stringify(data));
-  return itemOf(data, path);
+  hilog.info(0x0000, TAG, '作品 %{public}d 已下载 %{public}d 字节', data.id, buffer.byteLength);
+  return fileUri.getUriFromPath(path);
 }
