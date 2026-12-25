@@ -13,6 +13,7 @@ export struct Reveal {
   stack: NavPathStack = new NavPathStack();
   recordId: number = 0;
   workId: number = 0;
+  previewOnly: boolean = false;
   @State private attempt: Attempt = blankAttempt('');
   @State private clue: Clue = CLUES[0];
   @State private loading: boolean = true;
@@ -33,6 +34,7 @@ export struct Reveal {
   private async load(): Promise<void> {
     this.loading = true;
     this.failed = false;
+    this.zoom = !this.previewOnly;
     try {
       if (this.recordId > 0) {
         this.attempt = await store.record(this.recordId);
@@ -135,22 +137,24 @@ export struct Reveal {
         this.score()
       }
       Painting({
-        work: this.clue.answer, clue: this.clue, zoom: this.zoom, uri: this.artworkUri,
+        work: this.clue.answer, clue: this.previewOnly ? undefined : this.clue, zoom: this.zoom, uri: this.artworkUri,
         onBroken: () => { this.artworkUri = ''; },
         x: this.matched() ? this.attempt.x : -1, y: this.matched() ? this.attempt.y : -1,
         onDiscover: () => { this.expanded = !this.expanded; }
       })
-      Text(this.matched() ? '橙点是你的落点，金圈是线索区域' : '金圈标出了线索区域')
-        .fontColor(MUTED).fontSize(14)
-      Column({ space: 8 }) {
-        Text((this.expanded ? '−   ' : '＋   ') + this.clue.name + '   ·   ' +
-          (this.expanded ? '收起解说' : '点金圈或这里看解说'))
-          .fontColor(GREEN).fontWeight(FontWeight.Medium).fontSize(16).width('100%')
-        if (this.expanded) {
-          Text(this.clue.discovery).fontColor(INK).lineHeight(25).fontSize(16)
-        }
-      }.width('100%').padding(14).borderRadius(12).backgroundColor(Color.White)
-      .onClick(() => { this.expanded = !this.expanded; })
+      if (!this.previewOnly) {
+        Text(this.matched() ? '橙点是你的落点，金圈是线索区域' : '金圈标出了线索区域')
+          .fontColor(MUTED).fontSize(14)
+        Column({ space: 8 }) {
+          Text((this.expanded ? '−   ' : '＋   ') + this.clue.name + '   ·   ' +
+            (this.expanded ? '收起解说' : '点金圈或这里看解说'))
+            .fontColor(GREEN).fontWeight(FontWeight.Medium).fontSize(16).width('100%')
+          if (this.expanded) {
+            Text(this.clue.discovery).fontColor(INK).lineHeight(25).fontSize(16)
+          }
+        }.width('100%').padding(14).borderRadius(12).backgroundColor(Color.White)
+        .onClick(() => { this.expanded = !this.expanded; })
+      }
     }.width('100%')
   }
 

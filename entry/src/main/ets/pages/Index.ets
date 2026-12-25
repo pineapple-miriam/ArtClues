@@ -5,6 +5,7 @@ import { GOLD, GREEN, INK, MUTED, Notice, PAPER, RUST, TINT, WaitView } from '..
 import { store } from '../data/ArtStore';
 import { Clue, CLUES, Exhibition, EXHIBITIONS, findClue } from '../model/Catalog';
 import { Attempt, IN_PROGRESS } from '../model/Game';
+import { Collection } from './Collection';
 import { Play } from './Play';
 import { Reveal } from './Reveal';
 import { Wall } from './Wall';
@@ -19,6 +20,8 @@ struct Index {
   @State private progress: Attempt[] = [];
   @State private finished: number = 0;
   @State private coverUri: string = '';
+  @State private theme: string = '';
+  @State private twoColumns: boolean = false;
 
   aboutToAppear(): void {
     this.open();
@@ -64,6 +67,27 @@ struct Index {
     return active ? '继续答题' : '开始观察';
   }
 
+  private themes(): Exhibition[] {
+    return this.theme ? EXHIBITIONS.filter((exhibit: Exhibition) => exhibit.name === this.theme) : EXHIBITIONS;
+  }
+
+  private completed(exhibit: Exhibition): number {
+    return exhibit.works.filter((clue: Clue) => this.progress.some((row: Attempt) =>
+      row.clueId === clue.id && row.score !== IN_PROGRESS)).length;
+  }
+
+  private nextClue(): Clue {
+    const draft = this.progress.find((row: Attempt) => row.score === IN_PROGRESS);
+    const next = CLUES.find((clue: Clue) => !this.progress.some((row: Attempt) =>
+      row.clueId === clue.id && row.score !== IN_PROGRESS));
+    return (draft ? findClue(draft.clueId) : next) ?? CLUES[0];
+  }
+
+  private nextLabel(): string {
+    return this.progress.some((row: Attempt) => row.score === IN_PROGRESS) ?
+      '继续上次答题' : (this.finished === CLUES.length ? '重温第一题' : '开始观察');
+  }
+
   @Builder
   destination(name: string, param: Object) {
     if (name === 'Play') {
@@ -74,6 +98,10 @@ struct Index {
       Reveal({ stack: this.stack, workId: param as number })
     } else if (name === 'Wall') {
       Wall({ stack: this.stack })
+    } else if (name === 'Collection') {
+      Collection({ stack: this.stack })
+    } else if (name === 'BrowseWork') {
+      Reveal({ stack: this.stack, workId: param as number, previewOnly: true })
     }
   }
 
@@ -95,12 +123,22 @@ struct Index {
   }
 
   @Builder
-  collection(exhibit: Exhibition, number: number) {
+  themeButton(label: string, value: string) {
+    Button(label).height(38).fontSize(15)
+      .backgroundColor(this.theme === value ? GREEN : TINT)
+      .fontColor(this.theme === value ? Color.White : GREEN)
+      .margin({ right: 8, bottom: 8 })
+      .onClick(() => { this.theme = value; })
+  }
+
+  @Builder
+  collection(exhibit: Exhibition) {
     Column({ space: 8 }) {
       Row({ space: 10 }) {
-        Text('0' + number).fontSize(16).fontColor(RUST).fontWeight(FontWeight.Bold)
-        Text(exhibit.name).fontSize(23).fontWeight(FontWeight.Bold).fontColor(INK)
-      }
+        Text(exhibit.name).fontSize(22).fontWeight(FontWeight.Bold).fontColor(INK).layoutWeight(1)
+        Text(this.completed(exhibit) + ' / ' + exhibit.works.length + ' 已完成')
+          .fontSize(13).fontColor(GREEN)
+      }.width('100%')
       Text(exhibit.subtitle).fontSize(14).fontColor(MUTED).margin({ bottom: 6 })
       ForEach(exhibit.works, (clue: Clue) => {
         Row({ space: 14 }) {
@@ -134,26 +172,39 @@ struct Index {
           Notice({ message: this.error, onAction: () => this.open() })
         } else {
           Scroll() {
-            Column({ space: 22 }) {
+            Column({ space: 16 }) {
               Column({ space: 8 }) {
                 this.cover()
                 MuseumCaption({ work: CLUES[3].answer, compact: true, uri: $coverUri })
               }
+              Row({ space: 10 }) {
+                Button(this.nextLabel()).layoutWeight(1).height(44).fontSize(16).backgroundColor(GREEN)
+                  .onClick(() => this.stack.pushPathByName('Play', this.nextClue().id))
+                Button('浏览馆藏').layoutWeight(1).height(44).fontSize(16).fontColor(GREEN).backgroundColor(TINT)
+                  .onClick(() => this.stack.pushPathByName('Collection', 0))
+              }.width('100%')
               if (this.error) {
                 Text(this.error).fontColor(RUST).onClick(() => this.refresh())
               }
-              GridRow({ gutter: { x: 24, y: 24 }, breakpoints: {
-                value: ['720vp'], reference: BreakpointsReference.ComponentSize
-              } }) {
-                ForEach(EXHIBITIONS, (exhibit: Exhibition, index: number) => {
-                  GridCol({ span: { xs: 12, sm: 6 } }) {
-                    this.collection(exhibit, index + 1)
+              Flex({ wrap: FlexWrap.Wrap }) {
+                this.themeButton('全部主题', '')
+                ForEach(EXHIBITIONS, (exhibit: Exhibition) => {
+                  this.themeButton(exhibit.name, exhibit.name)
+                }, (exhibit: Exhibition) => exhibit.name)
+              }.width('100%')
+              GridRow({ gutter: { x: 24, y: 24 } }) {
+                ForEach(this.themes(), (exhibit: Exhibition) => {
+                  GridCol({ span: this.twoColumns && !this.theme ? 6 : 12 }) {
+                    this.collection(exhibit)
                   }
                 }, (exhibit: Exhibition) => exhibit.name)
               }
               Text('克利夫兰艺术博物馆   ·   CC0 开放馆藏').fontSize(13).fontColor(MUTED)
             }
             .width('100%').constraintSize({ maxWidth: 1180 }).padding({ left: 18, right: 18, bottom: 30 })
+            .onAreaChange((before: Area, after: Area) => {
+              this.twoColumns = Number(after.width) >= 660;
+            })
           }.width('100%').layoutWeight(1).align(Alignment.Top)
         }
       }.width('100%').height('100%').backgroundColor(PAPER)
