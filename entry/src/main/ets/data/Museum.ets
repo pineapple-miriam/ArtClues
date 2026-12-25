@@ -134,9 +134,9 @@ export async function fetchImage(directory: string, data: MuseumWork): Promise<M
       await fs.close(file);
     }
     await fs.rename(temp, path);
-  } catch (error) {
+  } catch {
     await fs.unlink(temp).catch(() => {});
-    throw error;
+    throw new Error('馆藏图片缓存写入失败');
   }
   await store.cache(data.id, JSON.stringify(data));
   return itemOf(data, path);

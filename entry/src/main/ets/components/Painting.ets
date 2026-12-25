@@ -90,8 +90,9 @@ export struct Painting {
         this.target(this.clue)
       }
       if (this.x >= 0 && this.y >= 0) {
-        Circle()
-          .width(18).height(18).fill('#E85836').stroke(Color.White).strokeWidth(3)
+        Stack()
+          .width(18).height(18).backgroundColor('#E85836')
+          .border({ width: 3, color: Color.White, radius: 9 })
           .position({ x: (100 * this.x) + '%', y: (100 * this.y) + '%' })
           .opacity(this.zoom ? 0 : 1).animation({ duration: 160, delay: this.clue ? 600 : 0 })
           .translate({ x: -9, y: -9 }).hitTestBehavior(HitTestMode.None)
